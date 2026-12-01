@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'SCAR Clinical CMR Workstation',
         short_name: 'SCAR CMR',
         description: 'Multi-Sequence Cardiac MRI Myocardial Pathology Segmentation Workstation (MyoPS380 & MyoPS++)',
-        theme_color: '#0A0D12',
-        background_color: '#0A0D12',
+        theme_color: '#14171D',
+        background_color: '#14171D',
         display: 'standalone',
         orientation: 'landscape',
         icons: [

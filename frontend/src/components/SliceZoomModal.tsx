@@ -64,8 +64,7 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
 
   if (!currentSlice) return null;
 
-  const baseImg =
-    baseSequence === 'none' ? null : currentSlice[baseSequence];
+  const baseImg = baseSequence === 'none' ? null : currentSlice[baseSequence];
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
@@ -95,8 +94,8 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
   };
 
   const availableModes: Array<{ id: InspectMode; label: string }> = [
-    ...(hasPred && hasGt ? [{ id: 'split' as const, label: 'Split (AI | GT)' }] : []),
-    ...(hasPred ? [{ id: 'ai' as const, label: 'AI Pred' }] : []),
+    ...(hasPred && hasGt ? [{ id: 'split' as const, label: 'So sánh (AI | GT)' }] : []),
+    ...(hasPred ? [{ id: 'ai' as const, label: 'Dự đoán AI' }] : []),
     ...(hasGt ? [{ id: 'gt' as const, label: 'Ground Truth' }] : []),
     { id: 'bssfp', label: 'bSSFP' },
     { id: 'lge', label: 'LGE' },
@@ -104,43 +103,44 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col">
+    <div className="fixed inset-0 z-50 bg-cmr-bg/95 flex flex-col">
       {/* Top Modal Bar */}
-      <div className="h-12 shrink-0 px-4 bg-pacs-panel border-b border-pacs-border flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-xs font-semibold text-pacs-text">
-            Slice Z{String(sliceIndex + 1).padStart(2, '0')} / {slices.length}
+      <div className="h-[3.5rem] shrink-0 px-[1.25rem] bg-surface border-b border-border flex items-center justify-between gap-[1rem]">
+        <div className="flex items-center gap-[0.75rem]">
+          <span className="font-mono text-body font-semibold text-text tabular-nums">
+            Lát Z{String(sliceIndex + 1).padStart(2, '0')} / {slices.length}
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-[0.375rem]">
             <button
               type="button"
               disabled={sliceIndex <= 0}
               onClick={() => onChangeSlice(sliceIndex - 1)}
-              className="p-1 rounded bg-pacs-surface border border-pacs-border text-pacs-sub hover:text-pacs-text disabled:opacity-40"
+              aria-label="Lát trước"
+              className="h-[2.222rem] w-[2.222rem] rounded-md bg-surface-2 border border-border flex items-center justify-center text-text hover:border-muted disabled:opacity-40"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-[1rem] h-[1rem]" />
             </button>
             <button
               type="button"
               disabled={sliceIndex >= slices.length - 1}
               onClick={() => onChangeSlice(sliceIndex + 1)}
-              className="p-1 rounded bg-pacs-surface border border-pacs-border text-pacs-sub hover:text-pacs-text disabled:opacity-40"
+              aria-label="Lát tiếp theo"
+              className="h-[2.222rem] w-[2.222rem] rounded-md bg-surface-2 border border-border flex items-center justify-center text-text hover:border-muted disabled:opacity-40"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-[1rem] h-[1rem]" />
             </button>
           </div>
 
-          {/* Mode Tabs */}
-          <div className="flex items-center bg-pacs-bg border border-pacs-border rounded p-0.5">
+          <div className="flex items-center bg-bg border border-border rounded-md p-[0.2rem]">
             {availableModes.map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => setMode(m.id)}
-                className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                className={`h-[2rem] px-[0.75rem] rounded text-label font-medium border transition-colors ${
                   mode === m.id
-                    ? 'bg-pacs-accent/15 text-pacs-accent border border-pacs-accent/40'
-                    : 'text-pacs-sub hover:text-pacs-text border border-transparent'
+                    ? 'bg-surface-2 text-text border-accent'
+                    : 'bg-transparent text-muted border-transparent hover:text-text'
                 }`}
               >
                 {m.label}
@@ -150,48 +150,48 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
         </div>
 
         {/* Zoom Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-[0.5rem]">
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-            className="p-1.5 rounded bg-pacs-surface border border-pacs-border text-pacs-sub hover:text-pacs-text"
-            title="Zoom Out"
+            aria-label="Thu nhỏ"
+            className="h-[2.222rem] w-[2.222rem] rounded-md bg-surface-2 border border-border flex items-center justify-center text-text hover:border-muted"
           >
-            <ZoomOut className="w-3.5 h-3.5" />
+            <ZoomOut className="w-[1rem] h-[1rem]" />
           </button>
-          <span className="font-mono text-xs text-pacs-text w-12 text-center tabular-nums">
+          <span className="font-mono text-body text-text w-[3.25rem] text-center tabular-nums">
             {zoom.toFixed(1)}×
           </span>
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(6, Number((z + 0.5).toFixed(2))))}
-            className="p-1.5 rounded bg-pacs-surface border border-pacs-border text-pacs-sub hover:text-pacs-text"
-            title="Zoom In"
+            aria-label="Phóng to"
+            className="h-[2.222rem] w-[2.222rem] rounded-md bg-surface-2 border border-border flex items-center justify-center text-text hover:border-muted"
           >
-            <ZoomIn className="w-3.5 h-3.5" />
+            <ZoomIn className="w-[1rem] h-[1rem]" />
           </button>
           <button
             type="button"
             onClick={resetView}
-            className="p-1.5 rounded bg-pacs-surface border border-pacs-border text-pacs-sub hover:text-pacs-text"
-            title="Reset Zoom & Pan"
+            aria-label="Đặt lại khung nhìn"
+            className="h-[2.222rem] w-[2.222rem] rounded-md bg-surface-2 border border-border flex items-center justify-center text-text hover:border-muted"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-[1rem] h-[1rem]" />
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="ml-2 p-1.5 rounded bg-pacs-surface border border-pacs-border text-pacs-sub hover:text-pacs-text"
-            title="Close (Esc)"
+            aria-label="Đóng"
+            className="ml-[0.5rem] h-[2.222rem] w-[2.222rem] rounded-md bg-surface-2 border border-border flex items-center justify-center text-text hover:border-muted"
           >
-            <X className="w-4 h-4" />
+            <X className="w-[1.1rem] h-[1.1rem]" />
           </button>
         </div>
       </div>
 
       {/* Interactive Zoom/Pan Canvas */}
       <div
-        className="flex-1 overflow-hidden flex items-center justify-center relative cursor-grab active:cursor-grabbing select-none"
+        className="flex-1 overflow-hidden flex items-center justify-center relative cursor-grab active:cursor-grabbing select-none bg-cmr-bg"
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -199,7 +199,7 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
         onPointerLeave={handlePointerUp}
       >
         <div
-          className="relative w-[340px] h-[340px] bg-black border border-pacs-borderStrong shadow-2xl"
+          className="relative w-[20rem] h-[20rem] bg-cmr-bg border border-border"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: 'center center',
@@ -217,14 +217,14 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
               {baseImg && (
                 <img
                   src={baseImg}
-                  alt="Base MRI"
+                  alt="Ảnh nền MRI"
                   className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                   draggable={false}
                 />
               )}
               <img
                 src={predSlice.overlay}
-                alt="AI Prediction"
+                alt="Dự đoán AI"
                 style={{ opacity: overlayOpacity }}
                 className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                 draggable={false}
@@ -235,7 +235,7 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
               {baseImg && (
                 <img
                   src={baseImg}
-                  alt="Base MRI"
+                  alt="Ảnh nền MRI"
                   className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                   draggable={false}
                 />
@@ -253,15 +253,14 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
               {baseImg && (
                 <img
                   src={baseImg}
-                  alt="Base MRI"
+                  alt="Ảnh nền MRI"
                   className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                   draggable={false}
                 />
               )}
-              {/* Left side: AI Prediction */}
               <img
                 src={predSlice.overlay}
-                alt="AI Prediction"
+                alt="Dự đoán AI"
                 style={{
                   opacity: overlayOpacity,
                   clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
@@ -269,7 +268,6 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
                 className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                 draggable={false}
               />
-              {/* Right side: Ground Truth */}
               <img
                 src={gtSlice.overlay}
                 alt="Ground Truth"
@@ -280,54 +278,53 @@ export const SliceZoomModal: React.FC<SliceZoomModalProps> = ({
                 className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                 draggable={false}
               />
-              {/* Split Curtain Line */}
               <div
-                className="absolute top-0 bottom-0 w-[1px] bg-white/90 pointer-events-none"
+                className="absolute top-0 bottom-0 w-[1px] bg-text pointer-events-none"
                 style={{ left: `${splitPct}%` }}
               />
             </>
           ) : null}
         </div>
 
-        {/* Split Labels */}
         {mode === 'split' && (
-          <div className="absolute top-4 left-4 right-4 flex justify-between pointer-events-none text-xs font-mono">
-            <span className="px-2 py-1 rounded bg-pacs-panel/90 border border-pacs-accent/40 text-pacs-accent">
-              LEFT: AI Prediction
+          <div className="absolute top-[1rem] left-[1.25rem] right-[1.25rem] flex justify-between pointer-events-none text-label font-medium">
+            <span className="px-[0.75rem] py-[0.35rem] rounded-md bg-surface border border-border text-text">
+              Trái: Dự đoán AI
             </span>
-            <span className="px-2 py-1 rounded bg-pacs-panel/90 border border-pacs-myo/40 text-pacs-myo">
-              RIGHT: Ground Truth
+            <span className="px-[0.75rem] py-[0.35rem] rounded-md bg-surface border border-border text-text">
+              Phải: Ground Truth
             </span>
           </div>
         )}
       </div>
 
       {/* Bottom Controls Bar */}
-      <div className="h-12 shrink-0 px-4 bg-pacs-panel border-t border-pacs-border flex items-center justify-between text-xs">
-        <div className="font-mono text-pacs-sub flex items-center gap-4 tabular-nums">
-          <span>Scroll to zoom (1×–6×) · Drag to pan · Arrow keys to switch slices</span>
+      <div className="h-[3.25rem] shrink-0 px-[1.25rem] bg-surface border-t border-border flex items-center justify-between text-label">
+        <div className="text-muted flex items-center gap-[1rem]">
+          <span>Cuộn để phóng to · Kéo để dịch ảnh · Mũi tên để đổi lát</span>
           {predSlice && (
-            <span>
-              AI px — <span className="text-pacs-scar">Scar:{predSlice.counts.scar}</span>{' '}
-              <span className="text-pacs-edema">Edema:{predSlice.counts.edema}</span>{' '}
-              <span className="text-pacs-myo">Myo:{predSlice.counts.myo}</span>
+            <span className="font-mono text-text tabular-nums">
+              Scar {predSlice.counts.scar} · Edema {predSlice.counts.edema} · Myo{' '}
+              {predSlice.counts.myo} px
             </span>
           )}
         </div>
 
         {mode === 'split' && (
-          <div className="flex items-center gap-2">
-            <Columns2 className="w-3.5 h-3.5 text-pacs-accent" />
-            <span className="font-mono text-[11px] text-pacs-sub">Curtain</span>
+          <div className="flex items-center gap-[0.625rem]">
+            <Columns2 className="w-[1rem] h-[1rem] text-accent" />
+            <span className="text-muted">Vách chia</span>
             <input
               type="range"
               min={0}
               max={100}
               value={splitPct}
               onChange={(e) => setSplitPct(Number(e.target.value))}
-              className="w-36 accent-sky-500 cursor-pointer"
+              className="w-[8rem] cursor-pointer"
+              style={{ accentColor: 'var(--accent)' }}
+              aria-label="Vị trí vách so sánh"
             />
-            <span className="font-mono text-[11px] text-pacs-text w-8 text-right tabular-nums">
+            <span className="font-mono text-text w-[2.75rem] text-right tabular-nums">
               {splitPct}%
             </span>
           </div>

@@ -2,15 +2,52 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Neutral 3-layer surfaces (no pure black) */
+  --bg: #14171D;
+  --surface: #1B1F27;
+  --surface-2: #232833;
+  --border: #2E3441;
+
+  /* Dedicated CMR image viewport canvas */
+  --cmr-bg: #0B0D11;
+
+  /* High-contrast neutral text (>= 4.5:1 on all surfaces) */
+  --text: #E8EBF1;
+  --text-muted: #A3ABBB;
+
+  /* Single primary action & active state accent */
+  --accent: #4C8DF6;
+  --accent-ink: #14171D;
+
+  /* Semantic medical data colors ONLY (never UI chrome) */
+  --myo: #3FA796;
+  --edema: #D99A3E;
+  --scar: #D9534F;
+}
+
 @layer base {
-  html,
+  html {
+    font-size: 112.5%; /* 1rem = 18px */
+    height: 100%;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
   body,
   #root {
     height: 100%;
     overflow: hidden;
-    background-color: #0a0d12;
-    color: #e6ecf5;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    font-size: 0.875rem; /* 15.75px body */
+    line-height: 1.5;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-ink);
   }
 }
 
@@ -18,43 +55,37 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Crisp dark clinical scrollbars */
+/* Neutral scrollbars via CSS variables */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 0.4rem;
+  height: 0.4rem;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0a0d12;
+  background: var(--bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #202a3b;
-  border-radius: 3px;
+  background: var(--border);
+  border-radius: 0.25rem;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #2d3b52;
+  background: var(--text-muted);
 }
 
-/* Restrained clinical scanline animation during active inference */
-@keyframes pacs-scan {
+/* Flat scanline during active inference (no glow/gradient) */
+@keyframes cmr-scan {
   0% {
     transform: translateY(-100%);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.9;
-  }
-  88% {
-    opacity: 0.9;
   }
   100% {
     transform: translateY(1000%);
-    opacity: 0;
   }
 }
 
-.pacs-scanline {
-  animation: pacs-scan 1.75s linear infinite;
+.cmr-scanline {
+  background-color: var(--accent);
+  opacity: 0.35;
+  animation: cmr-scan 1.75s linear infinite;
 }

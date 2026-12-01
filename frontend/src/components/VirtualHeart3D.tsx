@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Box, Eye, Layers, RotateCcw } from 'lucide-react';
+import { Check, Eye, Layers, RotateCcw } from 'lucide-react';
 import type { Volume3DPayload } from '../types';
 
 interface VirtualHeart3DProps {
@@ -9,11 +9,14 @@ interface VirtualHeart3DProps {
   patientId?: string;
 }
 
-const COLORS = {
-  myo: 0x2dd4bf,
-  edema: 0xf59e0b,
-  scar: 0xef4444,
-};
+function readCssColorHex(varName: string, fallback: number): number {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  if (raw.startsWith('#') && raw.length === 7) {
+    const parsed = Number.parseInt(raw.slice(1), 16);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return fallback;
+}
 
 export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientId }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -42,7 +45,7 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
     if (!container) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070a0f);
+    scene.background = new THREE.Color(readCssColorHex('--cmr-bg', 0x0b0d11));
 
     const width = container.clientWidth || 500;
     const height = container.clientHeight || 420;
@@ -63,15 +66,15 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
     controls.maxDistance = 380;
     controlsRef.current = controls;
 
-    // Clinical neutral studio lighting
-    const ambient = new THREE.AmbientLight(0xdbeafe, 0.72);
+    // Neutral studio lighting
+    const ambient = new THREE.AmbientLight(0xe8ebf1, 0.72);
     scene.add(ambient);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
     keyLight.position.set(120, 160, 140);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    const fillLight = new THREE.DirectionalLight(0xa3abbb, 0.45);
     fillLight.position.set(-140, -60, -100);
     scene.add(fillLight);
 
@@ -120,7 +123,6 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
     const group = sceneGroupRef.current;
     if (!group) return;
 
-    // Dispose previous meshes cleanly
     while (group.children.length > 0) {
       const child = group.children[0];
       group.remove(child);
@@ -136,6 +138,12 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
 
     if (!volume) return;
 
+    const myoHex = readCssColorHex('--myo', 0x3fa796);
+    const edemaHex = readCssColorHex('--edema', 0xd99a3e);
+    const scarHex = readCssColorHex('--scar', 0xd9534f);
+    const borderHex = readCssColorHex('--border', 0x2e3441);
+    const accentHex = readCssColorHex('--accent', 0x4c8df6);
+
     const coordsSource =
       source === 'ground_truth' && volume.ground_truth ? volume.ground_truth : volume.prediction;
 
@@ -145,10 +153,8 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
     const dy = dyRaw > 0 ? dyRaw : 1.0;
     const dz = (dzRaw > 0 ? dzRaw : 8.0) * zSpreadMultiplier;
 
-    // Keep physical thin slice slab so inter-slice gaps remain honestly EMPTY (no fake interpolation!)
     const slabThickness = Math.min(dz * 0.28, 2.2);
 
-    // Compute foreground center of mass in XY so heart sits right at origin (0, 0, 0)
     const allArrays = [coordsSource.myo, coordsSource.edema, coordsSource.scar];
     let sumY = 0;
     let sumX = 0;
@@ -206,11 +212,10 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
       group.add(inst);
     };
 
-    buildClassMesh(coordsSource.myo, COLORS.myo, 0.84, showMyo);
-    buildClassMesh(coordsSource.edema, COLORS.edema, 0.95, showEdema);
-    buildClassMesh(coordsSource.scar, COLORS.scar, 1.0, showScar);
+    buildClassMesh(coordsSource.myo, myoHex, 0.84, showMyo);
+    buildClassMesh(coordsSource.edema, edemaHex, 0.95, showEdema);
+    buildClassMesh(coordsSource.scar, scarHex, 1.0, showScar);
 
-    // Subtle slice plane guides showing exact physical Z locations & empty gaps
     if (showSliceFrames && D > 0) {
       const boxHalfW = Math.max(26, ((maxX - minX) * dx) / 2 + 10);
       const boxHalfH = Math.max(26, ((maxY - minY) * dy) / 2 + 10);
@@ -221,25 +226,24 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
           new THREE.PlaneGeometry(boxHalfW * 2, boxHalfH * 2)
         );
         const rectMat = new THREE.LineBasicMaterial({
-          color: 0x2d3b52,
+          color: borderHex,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.75,
         });
         const frame = new THREE.LineSegments(rectGeo, rectMat);
         frame.position.set(0, 0, zPos);
         group.add(frame);
       }
 
-      // Long-axis reference spine through center of left ventricle
       const spinePoints = [
         new THREE.Vector3(0, 0, -cz * dz - 4),
         new THREE.Vector3(0, 0, cz * dz + 4),
       ];
       const spineGeo = new THREE.BufferGeometry().setFromPoints(spinePoints);
       const spineMat = new THREE.LineBasicMaterial({
-        color: 0x0ea5e9,
+        color: accentHex,
         transparent: true,
-        opacity: 0.4,
+        opacity: 0.5,
       });
       group.add(new THREE.Line(spineGeo, spineMat));
     }
@@ -255,12 +259,9 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
 
   if (!volume) {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-8 text-center">
-        <Box className="w-8 h-8 text-pacs-muted mb-2" />
-        <div className="text-xs font-semibold text-pacs-text">3D Virtual Heart Reconstruction</div>
-        <p className="text-[11px] text-pacs-sub max-w-sm mt-1 leading-relaxed">
-          Run patient segmentation to assemble the 3D short-axis cardiac stack positioned at its
-          true physical spacing with empty inter-slice gaps (zero synthetic interpolation).
+      <div className="h-full flex items-center justify-center p-[2rem] text-center bg-bg">
+        <p className="text-body text-muted">
+          Chạy phân đoạn để xem chồng lát 3D của ca bệnh.
         </p>
       </div>
     );
@@ -271,121 +272,133 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
   const unitLabel = volume.spacing_unit === 'mm' ? 'mm' : 'vx';
 
   return (
-    <div className="h-full flex flex-col min-h-0 bg-[#070A0F]">
+    <div className="h-full flex flex-col min-h-0 bg-cmr-bg">
       {/* 3D Controls Bar */}
-      <div className="shrink-0 px-3 py-2 bg-pacs-panel border-b border-pacs-border flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-pacs-text">Virtual Heart 3D</span>
-          {patientId && (
-            <span className="font-mono text-[11px] text-pacs-muted">{patientId}</span>
-          )}
+      <div className="shrink-0 px-[1.25rem] py-[0.625rem] bg-surface border-b border-border flex flex-wrap items-center justify-between gap-[0.625rem]">
+        <div className="flex items-center gap-[0.625rem]">
+          <span className="text-panel font-semibold text-text">Khung 3D</span>
+          {patientId && <span className="font-mono text-label text-muted">{patientId}</span>}
           {volume.has_ground_truth && (
-            <div className="flex items-center bg-pacs-bg border border-pacs-border rounded p-0.5 ml-1">
+            <div className="flex items-center bg-bg border border-border rounded-md p-[0.2rem]">
               <button
                 type="button"
                 onClick={() => setSource('prediction')}
-                className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                className={`h-[1.95rem] px-[0.625rem] rounded text-label font-medium border transition-colors ${
                   source === 'prediction'
-                    ? 'bg-pacs-accent/20 text-pacs-accent'
-                    : 'text-pacs-muted hover:text-pacs-sub'
+                    ? 'bg-surface-2 text-text border-accent'
+                    : 'bg-transparent text-muted border-transparent hover:text-text'
                 }`}
               >
-                AI Pred
+                AI
               </button>
               <button
                 type="button"
                 onClick={() => setSource('ground_truth')}
-                className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                className={`h-[1.95rem] px-[0.625rem] rounded text-label font-medium border transition-colors ${
                   source === 'ground_truth'
-                    ? 'bg-pacs-myo/20 text-pacs-myo'
-                    : 'text-pacs-muted hover:text-pacs-sub'
+                    ? 'bg-surface-2 text-text border-accent'
+                    : 'bg-transparent text-muted border-transparent hover:text-text'
                 }`}
               >
-                Ground Truth
+                GT
               </button>
             </div>
           )}
         </div>
 
-        {/* Tissue Toggles & View Tools */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+        {/* Tissue Toggles (shape + check + color) & View Tools */}
+        <div className="flex items-center gap-[0.4rem] flex-wrap">
           <button
             type="button"
             onClick={() => setShowMyo((v) => !v)}
-            className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
+            className={`h-[2.222rem] px-[0.625rem] rounded-md text-label font-medium border flex items-center gap-[0.35rem] transition-colors ${
               showMyo
-                ? 'bg-pacs-myo/15 border-pacs-myo/50 text-pacs-myo'
-                : 'bg-pacs-bg border-pacs-border text-pacs-muted'
+                ? 'bg-surface-2 border-accent text-text'
+                : 'bg-bg border-border text-muted hover:text-text'
             }`}
           >
-            Myo
+            <svg className="w-[0.65rem] h-[0.65rem] shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+              <circle cx="6" cy="6" r="5" fill="var(--myo)" />
+            </svg>
+            <span>Myo</span>
+            {showMyo && <Check className="w-[0.8rem] h-[0.8rem] text-accent" />}
           </button>
+
           <button
             type="button"
             onClick={() => setShowEdema((v) => !v)}
-            className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
+            className={`h-[2.222rem] px-[0.625rem] rounded-md text-label font-medium border flex items-center gap-[0.35rem] transition-colors ${
               showEdema
-                ? 'bg-pacs-edema/15 border-pacs-edema/50 text-pacs-edema'
-                : 'bg-pacs-bg border-pacs-border text-pacs-muted'
+                ? 'bg-surface-2 border-accent text-text'
+                : 'bg-bg border-border text-muted hover:text-text'
             }`}
           >
-            Edema
+            <svg className="w-[0.65rem] h-[0.65rem] shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+              <polygon points="6,1 11,11 1,11" fill="var(--edema)" />
+            </svg>
+            <span>Edema</span>
+            {showEdema && <Check className="w-[0.8rem] h-[0.8rem] text-accent" />}
           </button>
+
           <button
             type="button"
             onClick={() => setShowScar((v) => !v)}
-            className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
+            className={`h-[2.222rem] px-[0.625rem] rounded-md text-label font-medium border flex items-center gap-[0.35rem] transition-colors ${
               showScar
-                ? 'bg-pacs-scar/15 border-pacs-scar/50 text-pacs-scar'
-                : 'bg-pacs-bg border-pacs-border text-pacs-muted'
+                ? 'bg-surface-2 border-accent text-text'
+                : 'bg-bg border-border text-muted hover:text-text'
             }`}
           >
-            Scar
+            <svg className="w-[0.65rem] h-[0.65rem] shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="9" height="9" fill="var(--scar)" />
+            </svg>
+            <span>Scar</span>
+            {showScar && <Check className="w-[0.8rem] h-[0.8rem] text-accent" />}
           </button>
 
           <button
             type="button"
             onClick={() => setShowSliceFrames((v) => !v)}
-            className={`px-2 py-0.5 rounded text-[11px] border flex items-center gap-1 transition-colors ${
+            className={`h-[2.222rem] px-[0.625rem] rounded-md text-label font-medium border flex items-center gap-[0.35rem] transition-colors ${
               showSliceFrames
-                ? 'bg-pacs-surface border-pacs-borderStrong text-pacs-text'
-                : 'bg-pacs-bg border-pacs-border text-pacs-muted'
+                ? 'bg-surface-2 border-accent text-text'
+                : 'bg-bg border-border text-muted hover:text-text'
             }`}
-            title="Toggle slice plane position frames"
+            title="Bật/tắt khung mặt phẳng lát cắt"
           >
-            <Layers className="w-3 h-3" />
-            <span>Planes</span>
+            <Layers className="w-[0.9rem] h-[0.9rem]" />
+            <span>Mặt phẳng</span>
           </button>
 
           <button
             type="button"
             onClick={() => setZSpreadMultiplier((m) => (m === 1 ? 1.6 : 1))}
-            className="px-2 py-0.5 rounded text-[11px] font-mono bg-pacs-surface border border-pacs-border text-pacs-sub hover:text-pacs-text"
-            title="Switch between true physical Z spacing and expanded inspection spacing"
+            className="h-[2.222rem] px-[0.625rem] rounded-md text-label font-mono bg-surface-2 border border-border text-text hover:border-muted"
+            title="Đổi độ giãn trục Z"
           >
-            {zSpreadMultiplier === 1 ? 'Z: True' : 'Z: 1.6×'}
+            {zSpreadMultiplier === 1 ? 'Z: 1×' : 'Z: 1.6×'}
           </button>
 
           <button
             type="button"
             onClick={() => setAutoRotate((v) => !v)}
-            className={`px-2 py-0.5 rounded text-[11px] border flex items-center gap-1 transition-colors ${
+            className={`h-[2.222rem] px-[0.625rem] rounded-md text-label font-medium border flex items-center gap-[0.35rem] transition-colors ${
               autoRotate
-                ? 'bg-pacs-accent/15 border-pacs-accent/40 text-pacs-accent'
-                : 'bg-pacs-bg border-pacs-border text-pacs-muted hover:text-pacs-sub'
+                ? 'bg-surface-2 border-accent text-text'
+                : 'bg-bg border-border text-muted hover:text-text'
             }`}
           >
-            <Eye className="w-3 h-3" />
-            <span>Orbit</span>
+            <Eye className="w-[0.9rem] h-[0.9rem]" />
+            <span>Xoay</span>
           </button>
 
           <button
             type="button"
             onClick={resetCamera}
-            className="p-1 rounded bg-pacs-surface border border-pacs-border text-pacs-sub hover:text-pacs-text"
-            title="Reset 3D Camera"
+            aria-label="Đặt lại góc nhìn 3D"
+            className="h-[2.222rem] w-[2.222rem] rounded-md bg-surface-2 border border-border flex items-center justify-center text-text hover:border-muted"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-[0.95rem] h-[0.95rem]" />
           </button>
         </div>
       </div>
@@ -394,20 +407,10 @@ export const VirtualHeart3D: React.FC<VirtualHeart3DProps> = ({ volume, patientI
       <div className="flex-1 relative min-h-0">
         <div ref={containerRef} className="w-full h-full" />
 
-        {/* Physical Geometry HUD Overlay */}
-        <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between pointer-events-none text-[10px] font-mono text-pacs-sub">
-          <div className="bg-pacs-panel/85 border border-pacs-border px-2.5 py-1.5 rounded space-y-0.5">
-            <div className="text-pacs-text">
-              True-Spacing Stack: {volume.shape[2]} slices · Δz = {dz.toFixed(1)} {unitLabel} ·
-              Span = {totalDepth} {unitLabel}
-            </div>
-            <div className="text-pacs-muted">
-              In-plane: {dx.toFixed(2)} × {dy.toFixed(2)} {unitLabel} · Inter-slice gaps left empty
-              (no interpolation)
-            </div>
-          </div>
-          <div className="bg-pacs-panel/85 border border-pacs-border px-2 py-1 rounded text-pacs-muted hidden sm:block">
-            Left-drag: Rotate · Right-drag: Pan · Scroll: Zoom
+        <div className="absolute bottom-[0.75rem] left-[0.75rem] pointer-events-none">
+          <div className="bg-surface/90 border border-border px-[0.75rem] py-[0.5rem] rounded-md font-mono text-label text-muted tabular-nums">
+            {volume.shape[2]} lát · {dx.toFixed(1)}×{dy.toFixed(1)}×{dz.toFixed(1)} {unitLabel} ·
+            Tổng trục Z {totalDepth} {unitLabel}
           </div>
         </div>
       </div>

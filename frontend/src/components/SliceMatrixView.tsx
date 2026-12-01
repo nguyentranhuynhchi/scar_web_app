@@ -50,31 +50,19 @@ export const SliceMatrixView: React.FC<SliceMatrixViewProps> = ({
 
   if (isLoadingPreview) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-pacs-sub gap-2">
-        <div className="w-6 h-6 border-2 border-pacs-accent border-t-transparent rounded-full animate-spin" />
-        <div className="text-xs font-mono">Loading multi-sequence patient volume...</div>
+      <div className="h-full flex flex-col items-center justify-center text-muted gap-[0.75rem]">
+        <div className="w-[1.5rem] h-[1.5rem] border-2 border-accent border-t-transparent rounded-full animate-spin" />
+        <span className="text-body">Đang tải các lát cắt MRI...</span>
       </div>
     );
   }
 
   if (!preview && !prediction) {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-8 text-center">
-        <div className="max-w-md space-y-2">
-          <div className="text-xs font-mono uppercase tracking-widest text-pacs-muted">
-            CMR Segmentation Viewport
-          </div>
-          <h3 className="text-sm font-semibold text-pacs-text">
-            Select a patient study from the left sidebar
-          </h3>
-          <p className="text-xs text-pacs-sub leading-relaxed">
-            All short-axis slices across <span className="font-mono text-pacs-text">bSSFP</span>,{' '}
-            <span className="font-mono text-pacs-text">LGE</span>, and{' '}
-            <span className="font-mono text-pacs-text">T2w</span> will appear in a synchronized
-            matrix. Click <strong className="text-pacs-text">Run Patient Test</strong> to segment
-            the full 3D cardiac volume.
-          </p>
-        </div>
+      <div className="h-full flex items-center justify-center p-[2rem] text-center">
+        <p className="text-body text-muted">
+          Chọn một ca bệnh ở cột trái để xem 3 chuỗi ảnh MRI và chạy phân đoạn.
+        </p>
       </div>
     );
   }
@@ -85,74 +73,94 @@ export const SliceMatrixView: React.FC<SliceMatrixViewProps> = ({
     return s[baseSequence];
   };
 
-  // Determine grid columns
   const showInputs = !hasResult || showInputsWithResult;
+
+  const gridTemplate = hasResult
+    ? showInputs
+      ? hasGt
+        ? '3rem repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 1.25fr))'
+        : '3rem repeat(3, minmax(0, 1fr)) minmax(0, 1.35fr)'
+      : hasGt
+        ? '3rem repeat(2, minmax(0, 1fr))'
+        : '3rem minmax(0, 22rem)'
+    : '3rem repeat(3, minmax(0, 1fr))';
 
   return (
     <div className="h-full flex flex-col min-h-0">
-      {/* Sub-toolbar for overlay controls & tissue legend */}
-      <div className="shrink-0 px-3 py-2 border-b border-pacs-border bg-pacs-panel/60 flex flex-wrap items-center justify-between gap-3 text-xs">
-        {/* Tissue Legend */}
-        <div className="flex items-center gap-3">
-          <span className="text-[11px] font-mono text-pacs-muted uppercase">Legend:</span>
-          <span className="flex items-center gap-1.5 text-[11px] text-pacs-sub">
-            <span className="w-2.5 h-2.5 rounded-sm bg-pacs-myo inline-block" />
+      {/* Sub-toolbar: Medical Legend (color + shape for colorblind distinction) & Overlay Controls */}
+      <div className="shrink-0 px-[1.25rem] py-[0.625rem] border-b border-border bg-surface flex flex-wrap items-center justify-between gap-[0.75rem]">
+        <div className="flex items-center gap-[1rem] flex-wrap">
+          <span className="flex items-center gap-[0.4rem] text-label text-text">
+            <svg className="w-[0.75rem] h-[0.75rem] shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+              <circle cx="6" cy="6" r="5" fill="var(--myo)" />
+            </svg>
             Normal Myo
           </span>
-          <span className="flex items-center gap-1.5 text-[11px] text-pacs-sub">
-            <span className="w-2.5 h-2.5 rounded-sm bg-pacs-edema inline-block" />
+          <span className="flex items-center gap-[0.4rem] text-label text-text">
+            <svg className="w-[0.75rem] h-[0.75rem] shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+              <polygon points="6,1 11,11 1,11" fill="var(--edema)" />
+            </svg>
             Edema
           </span>
-          <span className="flex items-center gap-1.5 text-[11px] text-pacs-sub">
-            <span className="w-2.5 h-2.5 rounded-sm bg-pacs-scar inline-block" />
+          <span className="flex items-center gap-[0.4rem] text-label text-text">
+            <svg className="w-[0.75rem] h-[0.75rem] shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="9" height="9" fill="var(--scar)" />
+            </svg>
             Scar
           </span>
         </div>
 
-        {/* Overlay Controls (shown when prediction result is active) */}
         {hasResult && (
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-[0.75rem] flex-wrap">
             <button
               type="button"
               onClick={() => setShowInputsWithResult((v) => !v)}
-              className="flex items-center gap-1.5 px-2 py-1 rounded bg-pacs-surface border border-pacs-border text-[11px] text-pacs-sub hover:text-pacs-text transition-colors"
+              className="h-[2.222rem] px-[0.75rem] rounded-md bg-surface-2 border border-border text-label font-medium text-text hover:border-muted flex items-center gap-[0.375rem] transition-colors"
             >
-              {showInputsWithResult ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-              <span>{showInputsWithResult ? 'Hide Raw Inputs' : 'Show 3 Input Cols'}</span>
+              {showInputsWithResult ? (
+                <EyeOff className="w-[0.95rem] h-[0.95rem] text-muted" />
+              ) : (
+                <Eye className="w-[0.95rem] h-[0.95rem] text-muted" />
+              )}
+              <span>{showInputsWithResult ? 'Ẩn ảnh gốc' : 'Hiện 3 chuỗi gốc'}</span>
             </button>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] uppercase font-mono text-pacs-muted">Underlay</span>
-              <div className="flex items-center bg-pacs-bg border border-pacs-border rounded p-0.5">
-                {(['lge', 'bssfp', 't2w', 'none'] as BaseSequenceKey[]).map((seq) => (
-                  <button
-                    key={seq}
-                    type="button"
-                    onClick={() => onChangeBaseSequence(seq)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase transition-colors ${
-                      baseSequence === seq
-                        ? 'bg-pacs-surface text-pacs-accent'
-                        : 'text-pacs-muted hover:text-pacs-sub'
-                    }`}
-                  >
-                    {seq === 'none' ? 'Mask' : seq}
-                  </button>
-                ))}
-              </div>
+            <div className="flex items-center bg-bg border border-border rounded-md p-[0.2rem]">
+              {(['lge', 'bssfp', 't2w', 'none'] as BaseSequenceKey[]).map((seq) => (
+                <button
+                  key={seq}
+                  type="button"
+                  onClick={() => onChangeBaseSequence(seq)}
+                  className={`h-[1.95rem] px-[0.625rem] rounded text-label font-medium border transition-colors ${
+                    baseSequence === seq
+                      ? 'bg-surface-2 text-text border-accent'
+                      : 'bg-transparent text-muted border-transparent hover:text-text'
+                  }`}
+                >
+                  {seq === 'none'
+                    ? 'Mask'
+                    : seq === 'bssfp'
+                      ? 'bSSFP'
+                      : seq === 'lge'
+                        ? 'LGE'
+                        : 'T2w'}
+                </button>
+              ))}
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3 h-3 text-pacs-muted" />
+            <div className="flex items-center gap-[0.5rem]">
+              <SlidersHorizontal className="w-[0.95rem] h-[0.95rem] text-muted shrink-0" />
               <input
                 type="range"
                 min={0}
                 max={100}
                 value={Math.round(overlayOpacity * 100)}
                 onChange={(e) => onChangeOverlayOpacity(Number(e.target.value) / 100)}
-                className="w-20 accent-sky-500 cursor-pointer"
-                aria-label="Overlay opacity"
+                className="w-[5rem] cursor-pointer"
+                style={{ accentColor: 'var(--accent)' }}
+                aria-label="Độ mờ lớp phủ"
               />
-              <span className="font-mono text-[11px] text-pacs-sub w-8 text-right tabular-nums">
+              <span className="font-mono text-label text-muted w-[2.75rem] text-right tabular-nums">
                 {Math.round(overlayOpacity * 100)}%
               </span>
             </div>
@@ -161,67 +169,46 @@ export const SliceMatrixView: React.FC<SliceMatrixViewProps> = ({
       </div>
 
       {/* Scrollable Slice Matrix */}
-      <div className="flex-1 overflow-y-auto p-3 relative">
-        {/* Predicting Banner */}
+      <div className="flex-1 overflow-y-auto px-[1.25rem] pb-[1.5rem] pt-0 relative">
         {isPredicting && (
-          <div className="mb-3 px-3 py-2 rounded bg-pacs-accent/10 border border-pacs-accent/35 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2 text-pacs-accent font-medium">
-              <div className="w-3.5 h-3.5 border-2 border-pacs-accent border-t-transparent rounded-full animate-spin" />
-              <span>
-                Running 3D patient-level inference across {slices.length} short-axis slices...
-              </span>
+          <div className="mt-[0.75rem] mb-[0.5rem] px-[1rem] py-[0.75rem] rounded-md bg-surface-2 border border-accent flex items-center justify-between text-body">
+            <div className="flex items-center gap-[0.625rem] text-text font-medium">
+              <div className="w-[1rem] h-[1rem] border-2 border-accent border-t-transparent rounded-full animate-spin shrink-0" />
+              <span>Đang phân đoạn {slices.length} lát cắt...</span>
             </div>
-            <span className="font-mono text-pacs-accent tabular-nums">
+            <span className="font-mono text-body text-text tabular-nums">
               {elapsedSec.toFixed(1)}s
             </span>
           </div>
         )}
 
-        {/* Column Header Row */}
+        {/* Column Header Row (flush at top: 0 so scrolled slices never peek above) */}
         <div
-          className="grid gap-2.5 mb-2 sticky top-0 z-10 bg-pacs-bg/95 backdrop-blur py-1.5 border-b border-pacs-border"
-          style={{
-            gridTemplateColumns: hasResult
-              ? showInputs
-                ? hasGt
-                  ? '48px repeat(3, minmax(110px, 1fr)) repeat(2, minmax(150px, 1.35fr))'
-                  : '48px repeat(3, minmax(110px, 1fr)) minmax(170px, 1.5fr)'
-                : hasGt
-                  ? '52px repeat(2, minmax(220px, 340px))'
-                  : '52px minmax(260px, 380px)'
-              : '52px repeat(3, minmax(160px, 280px))',
-          }}
+          className="grid gap-[0.75rem] mb-[0.75rem] sticky top-0 z-10 bg-bg pt-[0.75rem] pb-[0.5rem] border-b border-border"
+          style={{ gridTemplateColumns: gridTemplate }}
         >
-          <div className="text-[10px] font-mono uppercase text-pacs-muted flex items-center justify-center">
-            Slice
+          <div className="text-label font-medium text-muted flex items-center justify-center">
+            Lát
           </div>
           {showInputs && (
             <>
-              <div className="text-[11px] font-mono font-semibold text-pacs-sub text-center">
-                bSSFP (C0)
-              </div>
-              <div className="text-[11px] font-mono font-semibold text-pacs-sub text-center">
-                LGE (DE)
-              </div>
-              <div className="text-[11px] font-mono font-semibold text-pacs-sub text-center">
-                T2w (T2)
-              </div>
+              <div className="text-label font-semibold text-text text-center">bSSFP</div>
+              <div className="text-label font-semibold text-text text-center">LGE</div>
+              <div className="text-label font-semibold text-text text-center">T2w</div>
             </>
           )}
           {hasResult && (
-            <div className="text-[11px] font-mono font-semibold text-pacs-accent text-center">
-              AI Prediction ({prediction?.model_name})
+            <div className="text-label font-semibold text-text text-center">
+              Dự đoán AI ({prediction?.model_name})
             </div>
           )}
           {hasResult && hasGt && (
-            <div className="text-[11px] font-mono font-semibold text-pacs-myo text-center">
-              Ground Truth (Canonical)
-            </div>
+            <div className="text-label font-semibold text-text text-center">Ground Truth</div>
           )}
         </div>
 
         {/* Slice Rows */}
-        <div className="space-y-2.5 pb-6">
+        <div className="space-y-[0.75rem] pb-[1.5rem]">
           {slices.map((sl, z) => {
             const predSl = prediction?.prediction_slices?.[z];
             const gtSl = prediction?.ground_truth_slices?.[z];
@@ -230,120 +217,91 @@ export const SliceMatrixView: React.FC<SliceMatrixViewProps> = ({
             return (
               <div
                 key={sl.index}
-                className="grid gap-2.5 items-center"
-                style={{
-                  gridTemplateColumns: hasResult
-                    ? showInputs
-                      ? hasGt
-                        ? '48px repeat(3, minmax(110px, 1fr)) repeat(2, minmax(150px, 1.35fr))'
-                        : '48px repeat(3, minmax(110px, 1fr)) minmax(170px, 1.5fr)'
-                      : hasGt
-                        ? '52px repeat(2, minmax(220px, 340px))'
-                        : '52px minmax(260px, 380px)'
-                    : '52px repeat(3, minmax(160px, 280px))',
-                }}
+                className="grid gap-[0.75rem] items-center"
+                style={{ gridTemplateColumns: gridTemplate }}
               >
-                {/* Slice Index Badge */}
-                <div className="flex flex-col items-center justify-center">
-                  <span className="font-mono text-xs font-semibold text-pacs-text tabular-nums">
-                    Z{String(z + 1).padStart(2, '0')}
-                  </span>
-                  <span className="font-mono text-[10px] text-pacs-muted tabular-nums">
-                    /{slices.length}
-                  </span>
+                <div className="text-center font-mono text-label font-medium text-muted tabular-nums">
+                  Z{String(z + 1).padStart(2, '0')}
                 </div>
 
-                {/* 3 Raw Input Sequences */}
                 {showInputs &&
                   (['bssfp', 'lge', 't2w'] as const).map((seqKey) => (
                     <button
                       key={seqKey}
                       type="button"
                       onClick={() => onOpenZoom(z)}
-                      className="group relative aspect-square bg-black rounded border border-pacs-border hover:border-pacs-accent/60 overflow-hidden transition-colors"
-                      title={`Click to zoom Slice Z${z + 1}`}
+                      className="group relative aspect-square bg-cmr-bg rounded-md border border-border hover:border-accent overflow-hidden transition-colors"
+                      title={`Phóng to lát Z${z + 1}`}
                     >
                       <img
                         src={sl[seqKey]}
-                        alt={`${seqKey} slice ${z + 1}`}
+                        alt={`${seqKey} lát ${z + 1}`}
                         className="w-full h-full object-contain [image-rendering:pixelated]"
                         draggable={false}
                       />
                       {isPredicting && (
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                          <div className="w-full h-6 bg-gradient-to-b from-transparent via-sky-400/25 to-transparent pacs-scanline" />
+                          <div className="w-full h-[1.25rem] cmr-scanline" />
                         </div>
                       )}
-                      <div className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded bg-black/70 text-pacs-text">
-                        <Maximize2 className="w-3 h-3" />
+                      <div className="absolute top-[0.5rem] right-[0.5rem] opacity-0 group-hover:opacity-100 transition-opacity p-[0.35rem] rounded bg-surface/90 border border-border text-text">
+                        <Maximize2 className="w-[0.9rem] h-[0.9rem]" />
                       </div>
                     </button>
                   ))}
 
-                {/* AI Prediction Column */}
                 {hasResult && predSl && (
                   <button
                     type="button"
                     onClick={() => onOpenZoom(z)}
-                    className="group relative aspect-square bg-black rounded border border-pacs-accent/40 hover:border-pacs-accent overflow-hidden transition-colors"
-                    title={`Click to zoom & split-compare Slice Z${z + 1}`}
+                    className="group relative aspect-square bg-cmr-bg rounded-md border border-border hover:border-accent overflow-hidden transition-colors"
+                    title={`Phóng to và so sánh lát Z${z + 1}`}
                   >
                     {baseImg && (
                       <img
                         src={baseImg}
-                        alt={`Base ${baseSequence} slice ${z + 1}`}
+                        alt={`Ảnh nền lát ${z + 1}`}
                         className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                         draggable={false}
                       />
                     )}
                     <img
                       src={predSl.overlay}
-                      alt={`AI prediction slice ${z + 1}`}
+                      alt={`Dự đoán AI lát ${z + 1}`}
                       style={{ opacity: overlayOpacity }}
                       className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                       draggable={false}
                     />
-                    <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between text-[10px] font-mono bg-black/75 px-1.5 py-0.5 rounded text-pacs-sub tabular-nums">
-                      <span className="text-pacs-scar">S:{predSl.counts.scar}</span>
-                      <span className="text-pacs-edema">E:{predSl.counts.edema}</span>
-                      <span className="text-pacs-myo">M:{predSl.counts.myo}</span>
-                    </div>
-                    <div className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded bg-black/75 text-pacs-text">
-                      <Maximize2 className="w-3 h-3" />
+                    <div className="absolute top-[0.5rem] right-[0.5rem] opacity-0 group-hover:opacity-100 transition-opacity p-[0.35rem] rounded bg-surface/90 border border-border text-text">
+                      <Maximize2 className="w-[0.9rem] h-[0.9rem]" />
                     </div>
                   </button>
                 )}
 
-                {/* Ground Truth Column */}
                 {hasResult && hasGt && gtSl && (
                   <button
                     type="button"
                     onClick={() => onOpenZoom(z)}
-                    className="group relative aspect-square bg-black rounded border border-pacs-myo/35 hover:border-pacs-myo overflow-hidden transition-colors"
-                    title={`Click to zoom & split-compare Slice Z${z + 1}`}
+                    className="group relative aspect-square bg-cmr-bg rounded-md border border-border hover:border-accent overflow-hidden transition-colors"
+                    title={`Phóng to và so sánh lát Z${z + 1}`}
                   >
                     {baseImg && (
                       <img
                         src={baseImg}
-                        alt={`Base ${baseSequence} slice ${z + 1}`}
+                        alt={`Ảnh nền lát ${z + 1}`}
                         className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                         draggable={false}
                       />
                     )}
                     <img
                       src={gtSl.overlay}
-                      alt={`Ground truth slice ${z + 1}`}
+                      alt={`Ground Truth lát ${z + 1}`}
                       style={{ opacity: overlayOpacity }}
                       className="absolute inset-0 w-full h-full object-contain [image-rendering:pixelated]"
                       draggable={false}
                     />
-                    <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between text-[10px] font-mono bg-black/75 px-1.5 py-0.5 rounded text-pacs-sub tabular-nums">
-                      <span className="text-pacs-scar">S:{gtSl.counts.scar}</span>
-                      <span className="text-pacs-edema">E:{gtSl.counts.edema}</span>
-                      <span className="text-pacs-myo">M:{gtSl.counts.myo}</span>
-                    </div>
-                    <div className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded bg-black/75 text-pacs-text">
-                      <Maximize2 className="w-3 h-3" />
+                    <div className="absolute top-[0.5rem] right-[0.5rem] opacity-0 group-hover:opacity-100 transition-opacity p-[0.35rem] rounded bg-surface/90 border border-border text-text">
+                      <Maximize2 className="w-[0.9rem] h-[0.9rem]" />
                     </div>
                   </button>
                 )}
