@@ -1,0 +1,23 @@
+# Dependencies & build artifacts
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local runtime storage, data volumes & model checkpoints
+backend/storage/*.db
+backend/storage/results/
+backend/*/data/**/*
+!backend/*/data/README_DATA.md
+backend/*/models/*/checkpoints/*
+!backend/*/models/*/checkpoints/README_CKPT.md
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.nii
+*.nii.gz
+*.h5
+*.npz
+*.zip
